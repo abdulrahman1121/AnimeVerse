@@ -14,7 +14,7 @@ flowchart TB
 
     subgraph backend["Spring Boot backend (built)"]
         SJ["SyncJob<br/>every 3 h and at startup<br/>(built)"]
-        FA["Feed API<br/>GET /api/anime/airing, /finished, /upcoming<br/>(built)"]
+        FA["Feed + browse API<br/>/api/anime/airing, /finished, /upcoming<br/>/api/anime/browse, /{id}, /trending, /random<br/>/api/episodes/latest, /api/schedule, /api/genres, /api/meta<br/>(built)"]
         NJ["Notification job<br/>(planned, V2)"]
     end
 
@@ -26,8 +26,8 @@ flowchart TB
 
     AL -->|"pull: GraphQL over HTTPS"| SJ
     SJ -->|"write: upsert shows and episodes"| DB
-    DB -->|"read: 2 queries per section"| FA
-    FA -->|"JSON list of cards"| FE
+    DB -->|"read: 2 to 4 queries per request"| FA
+    FA -->|"JSON: cards, pages, detail, schedule"| FE
     FE -->|"page"| USER
 
     DB -.->|"newly aired episodes"| NJ
@@ -42,7 +42,7 @@ flowchart TB
 
 **Why it is shaped this way.** The sync job is the only writer, and the feed API only reads. That gives fast, indexed reads from our own database, keeps us far below AniList's rate limits, and means the site still shows data when AniList is down. The cost is that data can be up to about 3 hours old (the job waits 3 hours after each run finishes).
 
-**Built vs planned.** The whole backend path from AniList to the three JSON endpoints is built and was run against the real AniList and a real Postgres. Nothing exists yet for the frontend, the AWS deployment, or any of V2. Today the database is a Docker container started from `docker-compose.yml`, with credentials in the gitignored `.env`.
+**Built vs planned.** The whole backend path from AniList to the JSON endpoints (the original three feed lists plus the browse, detail, schedule and meta endpoints) is built and was run against the real AniList and a real Postgres. Nothing exists yet for the frontend, the AWS deployment, or any of V2. Today the database is a Docker container started from `docker-compose.yml`, with credentials in the gitignored `.env`.
 
 ---
 
@@ -330,10 +330,10 @@ erDiagram
 | Feed JSON | `FeedController` | Anyone who can reach the server | See access below. |
 
 **Access today (built):**
-- The API has **only three `GET` routes**, no write endpoint, and **no authentication**. There is no Spring Security in the project. That is fine for public, read-only news data in V1. V2's sign-in will need it.
+- The API has **only `GET` routes** (the three feed lists and the browse API from section 11), no write endpoint, and **no authentication**. There is no Spring Security in the project. That is fine for public, read-only news data in V1. V2's sign-in will need it.
 - The app uses **one database user** for migrations and for queries. There is no separate read-only role.
 - It is **not deployed**. In development, Postgres is published on the laptop's port 5432.
-- There is **no CORS configuration**. A browser blocks a page on another origin (for example a React dev server) from calling the API, so the frontend branch must settle this, for example with a dev proxy or a CORS setting. This is a decision still to make, not made here.
+- There is **no CORS configuration, on purpose**. The decision (2026-12-14) is that the browser only ever talks to one origin: in development the Vite dev server proxies `/api` to the backend, and in production the CDN routes `/api/*` to the backend and everything else to the static site. Same origin means no CORS rules to get wrong. The frontend that uses this is planned, so the proxy is not built yet.
 
 ---
 
@@ -351,7 +351,10 @@ erDiagram
 | The sync runs again over the same data | Safe. Saves are upserts, and `UNIQUE (anilist_id)` and `UNIQUE (anime_id, episode)` stop duplicates. | `AnimePageSaver`, schema |
 | A sync takes very long | The next run waits for it to finish, so runs never overlap. | `@Scheduled(fixedDelay)` |
 | AniList is down while visitors browse | No effect. The feed reads only our database. | Architecture |
-| Postgres is down during a feed request | The exception is not caught anywhere, so Spring's default error response (HTTP 500) is returned. | Not handled on purpose yet, see gaps |
+| Postgres is down during a request | HTTP 503 with a small problem JSON ("temporarily unavailable"), `Cache-Control: no-store`, the real cause in the log. Checked by stopping the real container: 503, then 200 again once it was back. | `ApiExceptionHandler` |
+| A caller sends a bad parameter (size 500, unknown scope, a backwards date range, text where a number goes) | HTTP 400 with a problem JSON saying what is wrong. Never reaches the database. | `BrowseQuery`, `BrowseService`, `ApiExceptionHandler` |
+| A caller asks for an anime id that doesn't exist | HTTP 404 with a problem JSON. | `ApiExceptionHandler` |
+| A bug throws something unexpected | HTTP 500 with a generic message. The stack trace goes to the log, never to the caller. | `ApiExceptionHandler` |
 | Tests | The sync is switched off, so tests never call AniList or write to the real database. | `src/test/resources/config/application.properties` |
 
 ---
@@ -363,7 +366,33 @@ Things that are true today and would surprise a reader of the diagrams. Each is 
 - `YEAR_START` is hard-coded to 2026-01-01, so in 2027 "Finished this year" keeps growing instead of resetting.
 - Shows that go on hiatus or are cancelled, and shows stuck as "not yet released" past their start date, are handled as described in section 6.
 - `synced_at` is set on every row on every sync, so every row counts as changed and gets an `UPDATE`.
-- Nothing stores or exposes whether the last sync worked. The only record is the log, and the API does not show how fresh the data is.
-- No custom error handler and no CORS configuration (section 8).
+- Nothing stores whether the last sync worked. `/api/meta` exposes the newest `synced_at`, which shows how fresh the data is, but a failed run leaves no record except the log.
 - The episode sync downloads the schedule of every anime on AniList and keeps only ours. It is the slowest part. Asking AniList only for our shows (`mediaId_in`) is the noted option if it becomes a problem.
 - Many shows have no English title, so the React card must fall back to the romaji title.
+
+---
+
+## 11. One browse request (built)
+
+```mermaid
+flowchart TB
+    REQ["GET /api/anime/browse?q=&scope=&genre=&sort=&page=&size="] --> BQ{"BrowseQuery checks<br/>page >= 0, size 1..100,<br/>q at most 100 chars, letter A-Z or #"}
+    BQ -->|"invalid"| E400["HTTP 400 problem JSON<br/>(never cached)"]
+    BQ -->|"valid"| GN{"genre given?"}
+    GN -->|"unknown genre"| EMPTY["empty page, HTTP 200"]
+    GN -->|"known or none"| SPEC["AnimeSpecs builds one query from the parts<br/>scope + title search + genre + format + letter + sort<br/>all values are bound parameters"]
+    SPEC --> Q1["1. count of matching shows"]
+    SPEC --> Q2["2. the requested page of shows"]
+    Q2 --> Q3["3. their genres, one query for the whole page"]
+    Q2 --> Q4["4. their latest aired episode, one grouped query"]
+    Q1 --> OUT["PageResponse: items, page, size, totalItems, totalPages<br/>Cache-Control: public, max-age=60"]
+    Q3 --> OUT
+    Q4 --> OUT
+    DBX[("Postgres unreachable")] -.->|"any query fails"| E503["HTTP 503 problem JSON<br/>no internals, no-store"]
+```
+
+**What it shows.** Every browse, search, A-Z and "top" list on the site is this one flow. The filters are optional parts of a single query, and the page always costs four statements, however big the page is (`BrowseQueryCountTest` guards that number).
+
+**Why it is shaped this way.** Genres are loaded in a separate query because joining a collection inside a paged query would make Hibernate page in memory. Validation sits in front, so a request for 10,000 rows or a 5,000-character search never reaches the database. Responses may be cached for a minute by a CDN, because the data changes only every 3 hours. Errors are never cached.
+
+**The other new endpoints** follow the same pattern: `/api/anime/{id}` (detail, genres and episode timeline, 404 for an unknown id), `/api/anime/trending` (hero slides), `/api/anime/random` (never cached), `/api/episodes/latest` and `/api/schedule?from&to` (episodes joined to their show in one query, range capped at 8 days), `/api/genres`, and `/api/meta` (when the data was last synced and how many shows we hold).

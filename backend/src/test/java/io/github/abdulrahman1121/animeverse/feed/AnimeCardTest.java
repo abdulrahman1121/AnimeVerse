@@ -48,7 +48,7 @@ class AnimeCardTest {
 		AnimeCard card = AnimeCard.from(anime, (short) 4);
 
 		assertEquals(new AnimeCard(412L, "Gelpiyo", "Gel Piyo", "https://img/cover.jpg", "TV", "Fall 2026",
-				List.of("Comedy", "Slice of Life"), "Ep 4 / 12", 74, "Oct 4, 2026", null), card);
+				List.of("Comedy", "Slice of Life"), "Ep 4 / 12", 74, "Oct 4, 2026", null, "RELEASING"), card);
 	}
 
 	@Test
@@ -64,5 +64,6 @@ class AnimeCardTest {
 		assertNull(card.endDate());
 		assertEquals("January 2027", card.startDate());
 		assertEquals(List.of(), card.genres());
+		assertEquals("NOT_YET_RELEASED", card.status());
 	}
 }
