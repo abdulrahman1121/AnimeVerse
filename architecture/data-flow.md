@@ -19,7 +19,7 @@ flowchart TB
     end
 
     DB[("PostgreSQL 18<br/>built: Docker container<br/>planned: AWS RDS")]
-    FE["React frontend (Vite)<br/>built: app shell, API client, status footer<br/>planned: the pages"]
+    FE["React frontend (Vite)<br/>built: layout, home page, API client<br/>planned: browse, detail, schedule, bookmarks pages"]
     USER(["Visitor"])
     GS["Google sign-in<br/>(planned, V2)"]
     EM["Email service, likely SES<br/>(planned, V2)"]
@@ -437,4 +437,36 @@ sequenceDiagram
 
 **Why it is shaped this way.** One client means one set of rules for timeouts, error messages and what is worth retrying: network trouble, timeouts and 5xx are retried twice because they can clear up by themselves (a database restart gives a 503 and then recovers), while a 4xx is never retried because asking again gets the same answer. Every failure becomes an `ApiError` the screen can show, and the screen always offers a way to try again. The browser talks to one origin only, so there is no CORS to configure.
 
-**Built vs planned.** The client, the query setup, the retry rule and one component using them (the footer status line, `SiteStatus`) are built and tested. The real pages are planned.
+**Built vs planned.** The client, the query setup and the retry rule are built and tested, and the home page uses them (section 13). The other pages are planned.
+
+---
+
+## 13. What the home page asks for, and what one failure does (built)
+
+```mermaid
+flowchart LR
+    subgraph home["Home page: seven independent blocks"]
+        H["Hero carousel"]
+        L["Latest episodes"]
+        A["Airing now"]
+        F["Finished this year"]
+        U["Upcoming"]
+        T["Top anime tabs"]
+        Q["Quick filter genres"]
+    end
+    H -->|"GET /api/anime/trending?limit=6"| API(["Backend API"])
+    L -->|"GET /api/episodes/latest?limit=10"| API
+    A -->|"GET /api/anime/browse?scope=AIRING&sort=NEWEST&size=10"| API
+    F -->|"GET /api/anime/browse?scope=FINISHED&sort=RECENTLY_ENDED&size=10"| API
+    U -->|"GET /api/anime/browse?scope=UPCOMING&sort=SOONEST&size=10"| API
+    T -->|"GET /api/anime/browse?scope=AIRING, FINISHED or ALL&sort=SCORE&size=10"| API
+    Q -->|"GET /api/genres"| API
+    BM[("Bookmarks<br/>browser localStorage")] -.-> A
+    BM -.-> L
+```
+
+**What it shows.** Seven blocks, seven independent requests. None waits for another, and each has its own loading skeleton, error message with a Try again button, and empty message. The bookmark star on every card reads and writes the visitor's own browser storage, never the server.
+
+**Why it is shaped this way.** One endpoint per block means one failing request (for example a 503 while the database restarts) breaks one block and leaves the rest of the page usable. The three groups follow the V1 order and use the sort the V1 spec asks for: newest premiere first, most recently ended first, soonest premiere first. Bookmarks stay in the browser because V1 has no accounts; the cost is that they don't follow the visitor to another device.
+
+**Browser caching.** The API marks reads as cacheable for 60 seconds, so reloading the page within a minute reuses the browser's copy. This is intended: the data only changes every 3 hours.
