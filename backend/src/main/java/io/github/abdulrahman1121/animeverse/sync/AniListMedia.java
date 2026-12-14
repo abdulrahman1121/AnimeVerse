@@ -21,7 +21,23 @@ public record AniListMedia(
 		List<String> genres,
 		FuzzyDate startDate,
 		FuzzyDate endDate,
-		CoverImage coverImage) {
+		CoverImage coverImage,
+		String description,     // AniList sends HTML-ish text ("<br>", "<i>"); DescriptionCleaner makes it plain
+		Integer duration,       // minutes per episode
+		Integer popularity,
+		String bannerImage,
+		Studios studios) {
+
+	/**
+	 * The shape the sync had before the detail fields existed. Keeps older callers (and tests)
+	 * short: the new fields simply start out null.
+	 */
+	public AniListMedia(Integer id, Title title, String format, String status, String season, Integer seasonYear,
+			Integer episodes, Integer averageScore, List<String> genres, FuzzyDate startDate, FuzzyDate endDate,
+			CoverImage coverImage) {
+		this(id, title, format, status, season, seasonYear, episodes, averageScore, genres, startDate, endDate,
+				coverImage, null, null, null, null, null);
+	}
 
 	public record Title(String romaji, String english) {
 	}
@@ -31,5 +47,12 @@ public record AniListMedia(
 	}
 
 	public record CoverImage(String large) {
+	}
+
+	/** studios(isMain: true) { nodes { ... } }: GraphQL wraps lists in a "nodes" object. */
+	public record Studios(List<Studio> nodes) {
+	}
+
+	public record Studio(String name, Boolean isAnimationStudio) {
 	}
 }

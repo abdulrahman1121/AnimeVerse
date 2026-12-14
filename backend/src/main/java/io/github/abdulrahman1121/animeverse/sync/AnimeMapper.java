@@ -88,9 +88,41 @@ public final class AnimeMapper {
 		anime.setSeason(season, seasonYear);
 		anime.setEpisodes(episodes);
 		anime.setAverageScore(score);
+		anime.setDetails(
+				DescriptionCleaner.clean(media.description()),
+				blankToNull(media.bannerImage()),
+				positiveShort(media.duration()),
+				mainStudio(media),
+				media.popularity() == null || media.popularity() < 0 ? null : media.popularity());
 		anime.setStart(start == null ? null : start.date(), start == null ? null : start.precision());
 		anime.setEnd(end == null ? null : end.date(), end == null ? null : end.precision());
 		return anime;
+	}
+
+	/** The first animation studio AniList lists as a main studio, else the first main studio, else null. */
+	private static String mainStudio(AniListMedia media) {
+		if (media.studios() == null || media.studios().nodes() == null) {
+			return null;
+		}
+		String fallback = null;
+		for (AniListMedia.Studio studio : media.studios().nodes()) {
+			String name = studio == null ? null : blankToNull(studio.name());
+			if (name == null) {
+				continue;
+			}
+			if (Boolean.TRUE.equals(studio.isAnimationStudio())) {
+				return name;
+			}
+			if (fallback == null) {
+				fallback = name;
+			}
+		}
+		return fallback;
+	}
+
+	/** Out-of-range or non-positive values become null ("unknown") instead of failing the whole show. */
+	private static Short positiveShort(Integer value) {
+		return value == null || value <= 0 || value > Short.MAX_VALUE ? null : value.shortValue();
 	}
 
 	/** Trimmed, de-duplicated, null-safe genre names, in AniList's order. */

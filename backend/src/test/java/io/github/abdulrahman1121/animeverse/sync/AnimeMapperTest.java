@@ -131,4 +131,53 @@ class AnimeMapperTest {
 				null, null, null, null, null);
 		assertEquals(Set.of(), AnimeMapper.genreNames(none));
 	}
+
+	private static AniListMedia withDetails(String description, Integer duration, Integer popularity, String banner,
+			AniListMedia.Studios studios) {
+		AniListMedia base = valid();
+		return new AniListMedia(base.id(), base.title(), base.format(), base.status(), base.season(),
+				base.seasonYear(), base.episodes(), base.averageScore(), base.genres(), base.startDate(),
+				base.endDate(), base.coverImage(), description, duration, popularity, banner, studios);
+	}
+
+	@Test
+	void detailFieldsAreMapped() {
+		AniListMedia.Studios studios = new AniListMedia.Studios(List.of(
+				new AniListMedia.Studio("Some Producer", false), new AniListMedia.Studio("Studio X", true)));
+		Anime a = AnimeMapper.map(withDetails("Hello<br>World", 24, 1234, "https://img/banner.jpg", studios), null, NOW);
+		assertEquals("Hello\nWorld", a.getDescription());
+		assertEquals((short) 24, a.getDuration());
+		assertEquals(1234, a.getPopularity());
+		assertEquals("https://img/banner.jpg", a.getBannerImageUrl());
+		assertEquals("Studio X", a.getStudio()); // the animation studio wins over the producer listed first
+	}
+
+	@Test
+	void missingOrNonsenseDetailFieldsBecomeNullInsteadOfFailingTheShow() {
+		Anime a = AnimeMapper.map(withDetails("  ", 0, -5, " ", new AniListMedia.Studios(List.of())), null, NOW);
+		assertNull(a.getDescription());
+		assertNull(a.getDuration());
+		assertNull(a.getPopularity());
+		assertNull(a.getBannerImageUrl());
+		assertNull(a.getStudio());
+		// and a show with no detail fields at all (the old AniList shape) still maps
+		Anime plain = AnimeMapper.map(valid(), null, NOW);
+		assertNull(plain.getStudio());
+	}
+
+	@Test
+	void aStudioListWithoutAnAnimationStudioFallsBackToTheFirstNamedOne() {
+		AniListMedia.Studios studios = new AniListMedia.Studios(java.util.Arrays.asList(
+				null, new AniListMedia.Studio(" ", true), new AniListMedia.Studio("Only Producer", false)));
+		assertEquals("Only Producer", AnimeMapper.map(withDetails(null, null, null, null, studios), null, NOW).getStudio());
+	}
+
+	@Test
+	void updatingAnExistingShowRefreshesTheDetailFields() {
+		Anime first = AnimeMapper.map(withDetails("Old", 20, 1, null, null), null, NOW);
+		Anime again = AnimeMapper.map(withDetails("New", 25, 2, null, null), first, NOW);
+		assertEquals(first, again); // same object updated in place
+		assertEquals("New", again.getDescription());
+		assertEquals((short) 25, again.getDuration());
+	}
 }

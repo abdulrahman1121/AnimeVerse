@@ -98,4 +98,23 @@ class AnimePageSaverTest {
 		assertTrue(animeRepository.findByAnilistId(999_104).isEmpty());
 		assertTrue(animeRepository.findByAnilistId(999_105).isPresent());
 	}
+
+	@Test
+	void detailFieldsSurviveASaveAndReload() {
+		AniListMedia base = show(999_106, "TV", "RELEASING", 70, List.of("Test A"));
+		AniListMedia withDetails = new AniListMedia(base.id(), base.title(), base.format(), base.status(),
+				base.season(), base.seasonYear(), base.episodes(), base.averageScore(), base.genres(),
+				base.startDate(), base.endDate(), base.coverImage(),
+				"First line<br><br>Second &amp; last", 24, 4321, "https://img/banner.jpg",
+				new AniListMedia.Studios(List.of(new AniListMedia.Studio("Test Studio", true))));
+		saver.save(List.of(withDetails), NOW);
+		flushAndForget();
+
+		Anime loaded = animeRepository.findByAnilistId(999_106).orElseThrow();
+		assertEquals("First line\n\nSecond & last", loaded.getDescription());
+		assertEquals((short) 24, loaded.getDuration());
+		assertEquals(4321, loaded.getPopularity());
+		assertEquals("https://img/banner.jpg", loaded.getBannerImageUrl());
+		assertEquals("Test Studio", loaded.getStudio());
+	}
 }
