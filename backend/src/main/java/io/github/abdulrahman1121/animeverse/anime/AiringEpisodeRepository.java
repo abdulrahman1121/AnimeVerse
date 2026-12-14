@@ -39,4 +39,18 @@ public interface AiringEpisodeRepository extends JpaRepository<AiringEpisode, Lo
 			group by e.anime.id
 			""")
 	List<MaxAiredEpisode> findMaxAiredEpisodes(@Param("animeIds") Collection<Long> animeIds, @Param("moment") Instant moment);
+
+	/**
+	 * Every episode airing in [from, to), oldest first, each with its show loaded in the same query
+	 * ("join fetch"), so building a list of cards never triggers one lookup per episode.
+	 */
+	@Query("""
+			select e from AiringEpisode e join fetch e.anime
+			where e.airingAt >= :from and e.airingAt < :to
+			order by e.airingAt asc, e.id asc
+			""")
+	List<AiringEpisode> findAiringBetween(@Param("from") Instant from, @Param("to") Instant to);
+
+	/** All stored episodes of one show, in episode order: the detail page's timeline. */
+	List<AiringEpisode> findByAnimeIdOrderByEpisodeAsc(Long animeId);
 }
