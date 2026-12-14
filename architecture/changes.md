@@ -8,6 +8,14 @@ Dates are when the decision was recorded or the work was done. PR numbers are on
 
 ---
 
+## 2026-12-14: browse API and error handling (branch `feat/browse-api`)
+
+- **Changed:** new read endpoints: `/api/anime/browse` (search, scope, genre, format, letter, sort, paging), `/api/anime/{id}`, `/api/anime/trending`, `/api/anime/random`, `/api/episodes/latest`, `/api/schedule`, `/api/genres`, `/api/meta`. Cards now carry the raw `status`. A shared `ApiExceptionHandler` turns every failure into a small problem JSON (400, 404, 503 when the database is down, generic 500). Successful responses are cacheable for 60 seconds; errors are `no-store`. A `Clock` bean replaces direct calls to `Instant.now()` in the new service so tests can fix "now".
+- **Why:** the Animension-style site needs search, filters, A-Z, a hero, detail pages and a weekly schedule, and the original three unpaginated lists cannot serve those. Filters are optional parts of one query (JPA Specifications) so there is not one SQL string per combination. Genres are fetched in a second query so paging stays in the database. Validation sits in front so nobody can ask for the whole table. CORS is deliberately not configured: the browser will only talk to one origin (dev proxy locally, CDN routing in production).
+- **Status:** built and run against the real data (890 shows). Checked failure cases for real, including stopping Postgres (503, then 200 after it came back). The frontend that consumes it is planned.
+- **Decisions:** [`../LOG.md`](../LOG.md), the 2026-12-14 entries on browse, paging, error handling and CORS.
+- **Closes two earlier gaps:** the missing error handler and the CORS question.
+
 ## 2026-12-14: detail fields added to the anime table (branch `feat/anime-details`)
 
 - **Changed:** `V2__add_anime_details.sql` adds five nullable columns to `anime` (synopsis, banner image, episode length, main studio, popularity). The sync asks AniList for them, `AnimeMapper` fills them, and `DescriptionCleaner` turns AniList's HTML-ish synopsis into plain text first. Nothing reads them yet; the next branch exposes them through the API.

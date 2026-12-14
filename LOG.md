@@ -27,6 +27,7 @@ What changed, when, and why.
 
 ### 2026-12-14
 - **MVP plan:** I handed the engineering decisions for the MVP to the agent. Scope is V1 only (the public site), built to look and feel like Animension (layout and interactions only, own branding, no streaming), then deployed. No human todos for this stretch. Branches: `feat/anime-details` → `feat/browse-api` → `chore/scaffold-frontend` → `feat/ui-home` → `feat/ui-pages` → `feat/deploy`.
+- `feat/browse-api`: added the read API the new site needs: `/api/anime/browse` (search, scope, genre, format, A-Z letter, sort, paging), `/api/anime/{id}` (detail with next episode and a timeline), `/api/anime/trending` (hero), `/api/anime/random`, `/api/episodes/latest`, `/api/schedule?from&to`, `/api/genres`, `/api/meta`. Added `ApiExceptionHandler` (400/404/503/500 as problem JSON), a `Clock` bean, and the raw `status` on cards. 41 new tests: query validation, 26 service tests against Postgres (scope, sorts, genre, letters, search escaping, SQL-injection text, paging, detail, latest, schedule), 9 controller tests, 3 query-count guards (a page of cards is always 4 statements). Run against the real data and with Postgres stopped on purpose: 503, then 200 again.
 - `feat/anime-details`: added `V2__add_anime_details.sql` (synopsis, banner image, episode length, main studio, popularity). The sync now asks AniList for those fields and `AnimeMapper` fills them. `DescriptionCleaner` turns AniList's HTML-ish synopsis into plain text with real line breaks, so the site never renders third-party HTML. A bad or missing detail field becomes `null` instead of failing the whole show.
 
 ### 2026-11-20
@@ -76,6 +77,12 @@ What changed, when, and why.
 ## 🤔 Decisions & Open Questions
 Choices made (and why), plus questions still open.
 
+- **Decided (2026-12-14):** **Same origin everywhere, so no CORS.** In development the Vite dev server proxies `/api` to the backend; in production the CDN sends `/api/*` to the backend and everything else to the static site. This closes the earlier open CORS question. If the API ever needs to be called from another website, CORS can be added then, on purpose.
+- **Decided (2026-12-14):** **Paged browse with one dynamic query** (JPA Specifications) instead of one repository method per filter combination. Genres load in a second query because a collection join inside a paged query makes Hibernate page in memory. Page size is capped at 100 and the search text at 100 characters.
+- **Decided (2026-12-14):** **All failures return one JSON shape** (problem details). A database outage is a 503 "try again" with no internals; bugs are a generic 500 with the cause in the log; errors are `no-store` so a CDN never keeps a failure. This closes the earlier "what does the feed return on failure" question.
+- **Decided (2026-12-14):** **Short public caching** (60 s) on read endpoints, because the data changes every 3 hours. "Surprise me" is never cached.
+- **Decided (2026-12-14):** The site's three groups (airing, finished this year, upcoming within 3 months) are one shared definition used by browse, so the site can never show a show the original feed hides. Hiatus and cancelled shows stay hidden from lists but their detail page still opens, so a bookmark never breaks.
+- **Decided (2026-12-14):** "Top anime" is by AniList score within a group (the sidebar tabs will be Airing / Finished / All), not "weekly / monthly", because we store no score history and won't invent one.
 - **Decided (2026-12-14):** Store the synopsis as **plain text**, cleaned during the sync, not as HTML. The site prints it as text (React escapes it), so nothing from a third party is ever rendered as markup. The cost: no bold or italics in synopses, which nobody will miss.
 - **Decided (2026-12-14):** **Popularity** (how many AniList users track a show) is stored and drives the home page's "trending" hero. It is the only trend signal AniList gives per show, and it needs no history table.
 - **Decided (2026-12-14):** No `site_url` column. The AniList link is built from `anilist_id` when needed, so there is one fact stored once.
