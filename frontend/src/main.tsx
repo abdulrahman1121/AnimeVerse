@@ -6,6 +6,7 @@ import { shouldRetry } from './api/client'
 import App from './App'
 import './index.css'
 
+
 // The data changes every ~3 hours, so a minute of "fresh" is plenty and saves requests.
 const queryClient = new QueryClient({
   defaultOptions: {

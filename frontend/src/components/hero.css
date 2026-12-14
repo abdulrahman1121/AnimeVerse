@@ -1,0 +1,133 @@
+.hero {
+  position: relative;
+  min-height: 260px;
+  margin-bottom: 20px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #0d0d10;
+}
+.hero-skeleton {
+  height: 280px;
+}
+.hero-backdrop {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center 20%;
+  filter: blur(6px) brightness(0.35);
+  transform: scale(1.08);
+}
+.hero-slide {
+  position: relative;
+  display: flex;
+  gap: 24px;
+  padding: 24px 56px 40px;
+}
+.hero-poster {
+  flex: 0 0 150px;
+  height: 225px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.6);
+}
+.hero-info {
+  min-width: 0;
+}
+.hero-title {
+  margin: 0 0 4px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.hero-title a:hover {
+  color: var(--accent);
+}
+.hero-sub {
+  margin: 0;
+  color: #f5c242;
+  font-size: 13px;
+}
+.hero-genres {
+  margin: 2px 0 10px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.hero-label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.hero-synopsis {
+  margin: 2px 0 10px;
+  font-size: 13px;
+  color: #d4d4d8;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-line;
+}
+.hero-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.hero-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.55);
+  cursor: pointer;
+}
+.hero-arrow:hover {
+  background: rgb(0 0 0 / 0.85);
+}
+.hero-prev { left: 10px; }
+.hero-next { right: 10px; }
+.hero-dots {
+  position: absolute;
+  bottom: 12px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.hero-dots button {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.4);
+  cursor: pointer;
+}
+.hero-dots button.is-active {
+  background: #f5c242;
+}
+
+@media (max-width: 640px) {
+  .hero-slide {
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 16px 44px;
+    text-align: center;
+  }
+  .hero-facts {
+    justify-content: center;
+  }
+  .hero-arrow {
+    display: none;
+  }
+}
