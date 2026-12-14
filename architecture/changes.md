@@ -8,6 +8,13 @@ Dates are when the decision was recorded or the work was done. PR numbers are on
 
 ---
 
+## 2026-12-14: detail fields added to the anime table (branch `feat/anime-details`)
+
+- **Changed:** `V2__add_anime_details.sql` adds five nullable columns to `anime` (synopsis, banner image, episode length, main studio, popularity). The sync asks AniList for them, `AnimeMapper` fills them, and `DescriptionCleaner` turns AniList's HTML-ish synopsis into plain text first. Nothing reads them yet; the next branch exposes them through the API.
+- **Why:** the Animension-style site needs a hero carousel (banner, synopsis, trending order) and detail pages. Plain text, not HTML, so third-party markup is never rendered. A bad or missing detail field becomes `NULL` and never fails the whole show.
+- **Status:** built (checked against the real AniList: 834 of 890 shows got a synopsis, none contain HTML).
+- **Decisions:** [`../LOG.md`](../LOG.md), the 2026-12-14 entries.
+
 ## 2026-11-20: feed API built, architecture docs added (PR #6, then this folder)
 
 - **Changed:** three read-only endpoints (`GET /api/anime/airing`, `/finished`, `/upcoming`) now serve the feed from our own database. They return `AnimeCard` records with display text already prepared. Each section costs exactly 2 SQL statements. `FeedQueryCountTest` guards that number and includes a deliberate N+1 to prove the counter works. This `architecture/` folder was created.

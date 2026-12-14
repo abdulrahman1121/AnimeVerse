@@ -25,6 +25,10 @@ What's being worked on right now.
 ## ✅ Changelog (done)
 What changed, when, and why.
 
+### 2026-12-14
+- **MVP plan:** I handed the engineering decisions for the MVP to the agent. Scope is V1 only (the public site), built to look and feel like Animension (layout and interactions only, own branding, no streaming), then deployed. No human todos for this stretch. Branches: `feat/anime-details` → `feat/browse-api` → `chore/scaffold-frontend` → `feat/ui-home` → `feat/ui-pages` → `feat/deploy`.
+- `feat/anime-details`: added `V2__add_anime_details.sql` (synopsis, banner image, episode length, main studio, popularity). The sync now asks AniList for those fields and `AnimeMapper` fills them. `DescriptionCleaner` turns AniList's HTML-ish synopsis into plain text with real line breaks, so the site never renders third-party HTML. A bad or missing detail field becomes `null` instead of failing the whole show.
+
 ### 2026-11-20
 - Wrote the `architecture/` folder on `docs/architecture`: an index (`README.md`), `data-flow.md` and a dated `changes.md`. `data-flow.md` has 8 Mermaid diagrams (system overview, the sync run, saving a page of shows and of episodes, one AniList request with its retries, one feed request, how a show moves between feed sections, and the data model), plus tables for who reads and writes what and for what happens when something fails. Everything is marked built or planned, and each diagram was checked against the code. I rendered all 8 with a real Mermaid renderer, and a deliberately broken diagram was rejected, so the check works.
 - Merged PR #6 (the feed API: DTO, queries and service, three endpoints, and the query-count test).
@@ -71,6 +75,10 @@ What changed, when, and why.
 
 ## 🤔 Decisions & Open Questions
 Choices made (and why), plus questions still open.
+
+- **Decided (2026-12-14):** Store the synopsis as **plain text**, cleaned during the sync, not as HTML. The site prints it as text (React escapes it), so nothing from a third party is ever rendered as markup. The cost: no bold or italics in synopses, which nobody will miss.
+- **Decided (2026-12-14):** **Popularity** (how many AniList users track a show) is stored and drives the home page's "trending" hero. It is the only trend signal AniList gives per show, and it needs no history table.
+- **Decided (2026-12-14):** No `site_url` column. The AniList link is built from `anilist_id` when needed, so there is one fact stored once.
 
 - **Decided (2026-11-20):** The `architecture/` folder was written **after** the feed API merged, on its own `docs/architecture` branch, so the diagrams describe what is really built. I chose not to type a piece of it myself and to double-check it afterward.
 - **Open (2026-11-20):** There is **no CORS configuration**. A React dev server on another origin will be blocked by the browser when it calls the API. `feat/feed-ui` has to settle it (for example a dev proxy or a CORS setting), and I haven't picked one.

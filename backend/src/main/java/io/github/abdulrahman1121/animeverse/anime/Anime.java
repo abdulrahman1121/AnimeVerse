@@ -75,6 +75,17 @@ public class Anime {
 	@Column(name = "average_score")
 	private Short averageScore; // null: unrated, shown as "NEW"
 
+	private String description; // plain text, null when AniList has none
+
+	@Column(name = "banner_image_url")
+	private String bannerImageUrl;
+
+	private Short duration; // minutes per episode
+
+	private String studio; // main animation studio
+
+	private Integer popularity; // AniList's tracking count; higher = more popular
+
 	// Instant = an exact moment in UTC, the Java match for timestamptz.
 	@Column(name = "synced_at", nullable = false)
 	private Instant syncedAt;
@@ -140,6 +151,11 @@ public class Anime {
 	public DatePrecision getEndPrecision() { return endPrecision; }
 	public Short getAverageScore() { return averageScore; }
 	public Instant getSyncedAt() { return syncedAt; }
+	public String getDescription() { return description; }
+	public String getBannerImageUrl() { return bannerImageUrl; }
+	public Short getDuration() { return duration; }
+	public String getStudio() { return studio; }
+	public Integer getPopularity() { return popularity; }
 
 	/** Read-only view: callers can look, but must use addGenre / removeGenre to change it. */
 	public Set<Genre> getGenres() { return Collections.unmodifiableSet(genres); }
@@ -155,6 +171,15 @@ public class Anime {
 	public void setEpisodes(Short episodes) { this.episodes = episodes; }
 	public void setAverageScore(Short averageScore) { this.averageScore = averageScore; }
 	public void setSyncedAt(Instant syncedAt) { this.syncedAt = syncedAt; }
+
+	/** The detail-page fields travel together because the sync always refreshes them together. */
+	public void setDetails(String description, String bannerImageUrl, Short duration, String studio, Integer popularity) {
+		this.description = description;
+		this.bannerImageUrl = bannerImageUrl;
+		this.duration = duration;
+		this.studio = studio;
+		this.popularity = popularity;
+	}
 
 	// --- Genre links ---
 

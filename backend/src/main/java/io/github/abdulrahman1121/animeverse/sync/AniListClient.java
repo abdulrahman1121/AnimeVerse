@@ -47,7 +47,8 @@ public class AniListClient {
 
 	private static final String MEDIA_FIELDS = """
 			id title { romaji english } format status season seasonYear episodes averageScore genres
-			startDate { year month day } endDate { year month day } coverImage { large }""";
+			startDate { year month day } endDate { year month day } coverImage { large }
+			description(asHtml: false) duration popularity bannerImage studios(isMain: true) { nodes { name isAnimationStudio } }""";
 
 	// %s #1 = the section-specific filters, %s #2 = MEDIA_FIELDS. Sorting by ID keeps pages stable
 	// between requests. $page and $perPage are GraphQL variables, sent separately from the text.
