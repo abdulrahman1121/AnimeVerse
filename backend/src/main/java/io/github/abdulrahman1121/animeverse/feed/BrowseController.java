@@ -53,6 +53,12 @@ public class BrowseController {
 		return cached(service.trending(limit));
 	}
 
+	/** GET /api/anime/by-ids?ids=3,1,2 (at most 50): the cards for a visitor's bookmarks */
+	@GetMapping("/anime/by-ids")
+	public ResponseEntity<List<AnimeCard>> byIds(@RequestParam List<Long> ids) {
+		return cached(service.byIds(ids));
+	}
+
 	/** GET /api/anime/random : {"id": 123}. Never cached, or everyone would get the same "random" show. */
 	@GetMapping("/anime/random")
 	public ResponseEntity<Map<String, Long>> random() {

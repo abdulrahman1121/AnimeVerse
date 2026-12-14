@@ -250,6 +250,33 @@ class BrowseServiceTest {
 		assertEquals("Movie", card.format());
 	}
 
+	// --- by ids ---------------------------------------------------------------------------
+
+	@Test
+	void byIdsReturnsCardsInTheOrderAskedSkippingUnknownAndDuplicateIds() {
+		long a = animeRepository.findByAnilistId(998_001).orElseThrow().getId();
+		long b = animeRepository.findByAnilistId(998_002).orElseThrow().getId();
+		long hidden = animeRepository.findByAnilistId(998_007).orElseThrow().getId(); // hiatus: not in lists
+		List<AnimeCard> cards = service.byIds(List.of(b, -5L, a, b, hidden));
+		assertEquals(List.of("Zzq Beta Romaji", "Zzq Alpha", "Zzq Hiatus"),
+				cards.stream().map(AnimeCard::titleRomaji).toList());
+		assertEquals(List.of("Test Zzq Action", "Test Zzq Comedy"), cards.get(0).genres());
+		assertEquals("HIATUS", cards.get(2).status());
+	}
+
+	@Test
+	void byIdsWithNothingFoundIsAnEmptyListNotAnError() {
+		assertTrue(service.byIds(List.of(-1L, -2L)).isEmpty());
+	}
+
+	@Test
+	void byIdsRejectsMissingAndTooManyIds() {
+		assertThrows(InvalidRequestException.class, () -> service.byIds(null));
+		assertThrows(InvalidRequestException.class, () -> service.byIds(List.of()));
+		List<Long> tooMany = java.util.stream.LongStream.rangeClosed(1, BrowseService.MAX_BY_IDS + 1).boxed().toList();
+		assertThrows(InvalidRequestException.class, () -> service.byIds(tooMany));
+	}
+
 	// --- genres / random / meta ----------------------------------------------------------
 
 	@Test

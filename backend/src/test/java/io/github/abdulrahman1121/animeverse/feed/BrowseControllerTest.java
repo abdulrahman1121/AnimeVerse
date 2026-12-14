@@ -33,6 +33,7 @@ class BrowseControllerTest {
 
 	static class FakeService extends BrowseService {
 		BrowseQuery lastQuery;
+		List<Long> lastIds;
 		RuntimeException toThrow;
 
 		FakeService() {
@@ -49,6 +50,11 @@ class BrowseControllerTest {
 			maybeThrow();
 			lastQuery = query;
 			return new PageResponse<>(List.of(CARD), query.page(), query.size(), 1, 1);
+		}
+		@Override public List<AnimeCard> byIds(List<Long> ids) {
+			maybeThrow();
+			lastIds = ids;
+			return List.of(CARD);
 		}
 		@Override public long randomId() { maybeThrow(); return 99; }
 		@Override public AnimeDetail detail(long id) {
@@ -135,6 +141,16 @@ class BrowseControllerTest {
 				.andExpect(jsonPath("$[0].episode").value(5))
 				.andExpect(jsonPath("$[0].airingAt").exists())
 				.andExpect(jsonPath("$[0].anime.id").value(7));
+	}
+
+	@Test
+	void byIdsParsesACommaSeparatedListAndRejectsGarbage() throws Exception {
+		mvc.perform(get("/api/anime/by-ids?ids=3,1,2"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].id").value(7));
+		assertEquals(List.of(3L, 1L, 2L), service.lastIds);
+		mvc.perform(get("/api/anime/by-ids")).andExpect(status().isBadRequest());
+		mvc.perform(get("/api/anime/by-ids?ids=1,abc")).andExpect(status().isBadRequest());
 	}
 
 	@Test
