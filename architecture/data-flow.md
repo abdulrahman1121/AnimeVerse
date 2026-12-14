@@ -19,7 +19,7 @@ flowchart TB
     end
 
     DB[("PostgreSQL 18<br/>built: Docker container<br/>planned: AWS RDS")]
-    FE["React frontend<br/>(planned)"]
+    FE["React frontend (Vite)<br/>built: app shell, API client, status footer<br/>planned: the pages"]
     USER(["Visitor"])
     GS["Google sign-in<br/>(planned, V2)"]
     EM["Email service, likely SES<br/>(planned, V2)"]
@@ -35,14 +35,14 @@ flowchart TB
     USER -.->|"sign in"| GS
 
     classDef planned stroke-dasharray: 6 4
-    class FE,GS,EM,NJ planned
+    class GS,EM,NJ planned
 ```
 
 **What it shows.** Data moves in one direction: from AniList, through the sync job, into our own Postgres, and out through a read-only API. A visitor's request never reaches AniList.
 
 **Why it is shaped this way.** The sync job is the only writer, and the feed API only reads. That gives fast, indexed reads from our own database, keeps us far below AniList's rate limits, and means the site still shows data when AniList is down. The cost is that data can be up to about 3 hours old (the job waits 3 hours after each run finishes).
 
-**Built vs planned.** The whole backend path from AniList to the JSON endpoints (the original three feed lists plus the browse, detail, schedule and meta endpoints) is built and was run against the real AniList and a real Postgres. Nothing exists yet for the frontend, the AWS deployment, or any of V2. Today the database is a Docker container started from `docker-compose.yml`, with credentials in the gitignored `.env`.
+**Built vs planned.** The whole backend path from AniList to the JSON endpoints (the original three feed lists plus the browse, detail, schedule and meta endpoints) is built and was run against the real AniList and a real Postgres. The frontend has only its skeleton (section 12); the AWS deployment and all of V2 do not exist yet. Today the database is a Docker container started from `docker-compose.yml`, with credentials in the gitignored `.env`.
 
 ---
 
@@ -396,3 +396,45 @@ flowchart TB
 **Why it is shaped this way.** Genres are loaded in a separate query because joining a collection inside a paged query would make Hibernate page in memory. Validation sits in front, so a request for 10,000 rows or a 5,000-character search never reaches the database. Responses may be cached for a minute by a CDN, because the data changes only every 3 hours. Errors are never cached.
 
 **The other new endpoints** follow the same pattern: `/api/anime/{id}` (detail, genres and episode timeline, 404 for an unknown id), `/api/anime/trending` (hero slides), `/api/anime/random` (never cached), `/api/episodes/latest` and `/api/schedule?from&to` (episodes joined to their show in one query, range capped at 8 days), `/api/genres`, and `/api/meta` (when the data was last synced and how many shows we hold).
+
+---
+
+## 12. How a screen gets its data (built: the plumbing; planned: the pages)
+
+```mermaid
+sequenceDiagram
+    participant C as React component
+    participant Q as React Query cache
+    participant A as apiGet (api/client.ts)
+    participant P as Same-origin /api<br/>(Vite proxy in dev, CDN later)
+    participant B as Spring Boot API
+
+    C->>Q: useQuery(key, fetcher)
+    alt fresh data already cached (under 60 s old)
+        Q-->>C: cached data, no request
+    else
+        Q->>A: fetcher(signal)
+        A->>P: GET /api/... (10 s timeout)
+        P->>B: forward
+        alt 200 and valid JSON
+            B-->>A: JSON
+            A-->>Q: typed data
+            Q-->>C: data
+        else 4xx (bad request, not found)
+            B-->>A: problem JSON
+            A-->>Q: ApiError(http) with the server's message, not retried
+            Q-->>C: error state
+        else network down, timeout or 5xx
+            A-->>Q: ApiError(network, timeout or http 5xx)
+            Q->>A: retry, at most 2 more times
+            Q-->>C: error state with a Try again button
+        end
+    end
+    Note over C,Q: leaving the screen aborts the request through the signal
+```
+
+**What it shows.** A component never calls `fetch`. It asks React Query for data under a key. React Query serves fresh cached data or calls `apiGet`, the single place that talks HTTP.
+
+**Why it is shaped this way.** One client means one set of rules for timeouts, error messages and what is worth retrying: network trouble, timeouts and 5xx are retried twice because they can clear up by themselves (a database restart gives a 503 and then recovers), while a 4xx is never retried because asking again gets the same answer. Every failure becomes an `ApiError` the screen can show, and the screen always offers a way to try again. The browser talks to one origin only, so there is no CORS to configure.
+
+**Built vs planned.** The client, the query setup, the retry rule and one component using them (the footer status line, `SiteStatus`) are built and tested. The real pages are planned.
