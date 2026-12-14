@@ -8,6 +8,13 @@ Dates are when the decision was recorded or the work was done. PR numbers are on
 
 ---
 
+## 2026-12-14: hosting moved to Render (branch `feat/render-deploy`)
+
+- **Changed:** V1 will be hosted on Render instead of AWS: a managed PostgreSQL, the Spring Boot backend as a Docker web service, and the React build as a Static Site that forwards `/api/*` to the backend. Added `render.yaml` (a blueprint describing all three) and `deploy/RENDER.md`. The backend now takes its HTTP port from `PORT` and its database host and port from `DB_HOST` / `DB_PORT` (defaults unchanged: 8080, localhost:5432). The Docker-on-one-server stack from the previous entry is kept for later.
+- **Why:** the owner already has a paid Render account and wants AWS deferred. A Static Site on Render (rather than GitHub Pages) keeps the browser on one address, so there is still no CORS and no API-address build setting.
+- **Status:** the backend part is **proven locally** with Render-style settings and a 512 MB limit (data-flow section 16). The blueprint and the static site's `/api` forwarding are **not yet tested** (only Render can run them). Nothing is deployed yet.
+- **Decisions:** [`../LOG.md`](../LOG.md), the 2026-12-14 Render entries.
+
 ## 2026-12-14: production packaging and CI (branch `feat/deploy`)
 
 - **Changed:** the app can now be packaged and run as three containers: `web` (Caddy serving the built React app and forwarding `/api/*`), `backend` (Spring Boot, non-root) and `postgres`. `deploy/docker-compose.prod.yml` wires them on a private network where only `web` publishes ports. `.github/workflows/ci.yml` runs the backend tests (against a real Postgres), the frontend lint, tests and build, and both image builds on every pull request. `deploy/DEPLOY.md` is the runbook for putting it on one AWS Lightsail server.

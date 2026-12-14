@@ -517,12 +517,12 @@ sequenceDiagram
 
 ---
 
-## 15. Production layout (built and tested locally; not deployed yet)
+## 15. Alternative production layout: Docker on one server (built and tested locally; kept for later)
 
 ```mermaid
 flowchart LR
     V(["Visitor's browser"]) -->|"HTTP 80 / HTTPS 443<br/>the only published ports"| W
-    subgraph server["One server (planned: AWS Lightsail, Docker)"]
+    subgraph server["One server (alternative for later: AWS Lightsail, Docker)"]
         W["web: Caddy<br/>static React build<br/>built"]
         BE["backend: Spring Boot<br/>non-root, health-checked<br/>built"]
         PG[("postgres 18<br/>Docker volume<br/>built")]
@@ -540,3 +540,29 @@ flowchart LR
 **Failure behavior, tested.** With the backend stopped, `/api/*` answers 502 while the app shell still loads (the page shows "The service is temporarily unavailable" with Try again); after the backend started again the API answered within about 6 seconds and the data was still there. Docker restarts crashed containers (`restart: unless-stopped`).
 
 **Not yet true (planned):** a running public server, a domain with HTTPS (Caddy does this automatically once `SITE_ADDRESS` is a real domain), backups, and the CI workflow's first run on GitHub.
+
+---
+
+## 16. Production layout on Render (chosen; blueprint written, not deployed yet)
+
+```mermaid
+flowchart LR
+    V(["Visitor's browser"]) -->|"HTTPS"| S
+    subgraph render["Render (one account)"]
+        S["animeverse<br/>Static Site: React build<br/>planned"]
+        A["animeverse-api<br/>Web Service: Spring Boot (Docker)<br/>built, tested locally"]
+        D[("animeverse-db<br/>Render PostgreSQL<br/>planned")]
+        S -->|"rewrite /api/*"| A
+        A -->|"private network<br/>DB_HOST, DB_PORT"| D
+    end
+    A -->|"sync every 3 h"| AL(["AniList GraphQL API"])
+    GH["GitHub main branch"] -.->|"auto deploy on every commit"| render
+```
+
+**What it shows.** The same shape as section 15 (one address for the browser, the backend and database private) but with Render's managed pieces instead of containers on one server: a static site for the React build, a Docker web service for the backend, and a managed PostgreSQL. Render forwards `/api/*` from the static site to the backend, so the browser still talks to one address and there is no CORS. Merging to `main` redeploys both services.
+
+**Proven locally (2026-12-14):** the backend image was run the way Render will run it (`PORT=10000`, database host and port from environment variables, `ANIMEVERSE_SYNC_ENABLED=true`) with a **hard 512 MB memory limit** against an empty Postgres. It started in about 3 seconds and listened on the assigned port, the show sync saved 877 shows, and the episode sync stored 5,784 episodes. Peak memory was **386 MiB** of 512 MiB, with no out-of-memory kill and no restarts. That is why the blueprint uses the smallest paid plan (`starter`); the margin is about 25%, so a bigger plan is the fix if Render ever reports memory pressure.
+
+**Not proven (only Render can run these):** the `render.yaml` file itself, Render's plan names, the static site's forwarding of `/api/*` to an external address, and the backend's connection to Render's database (an SSL setting might be needed). The backend's real address is only known after Render creates it, so one line in `render.yaml` may need correcting (see `deploy/RENDER.md`).
+
+**Failure behavior.** The backend answers 503 when the database is unreachable and the pages show "temporarily unavailable" with Try again (tested in sections 11 and 14). If the API is restarting during a deploy, the static site still loads and each block shows the same message.

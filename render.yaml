@@ -1,0 +1,71 @@
+# Render Blueprint: describes the whole site so Render can create it in one go.
+# In the Render dashboard: New + > Blueprint > pick this GitHub repo. See deploy/RENDER.md.
+#
+#   animeverse-db   managed PostgreSQL (private; only the API can reach it)
+#   animeverse-api  the Spring Boot backend (Docker), syncs AniList every 3 hours
+#   animeverse      the React app as a static site; forwards /api/* to the API, so the browser
+#                   only ever talks to ONE address (no CORS needed)
+
+databases:
+  - name: animeverse-db
+    databaseName: animeverse
+    user: animeverse
+    plan: basic-256mb          # V1 data is small (about 1000 shows); check Render's current plan names
+    ipAllowList: []            # empty list = no access from the internet, only from services in the same Render account
+
+services:
+  - type: web
+    name: animeverse-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: starter              # always on. Do NOT use "free": it sleeps, and the sync job would stop
+    healthCheckPath: /api/meta # reads the database, so "healthy" means the app and its database both work
+    autoDeployTrigger: commit  # redeploy whenever main changes
+    envVars:
+      - key: DB_HOST
+        fromDatabase:
+          name: animeverse-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: animeverse-db
+          property: port
+      - key: POSTGRES_DB
+        fromDatabase:
+          name: animeverse-db
+          property: database
+      - key: POSTGRES_USER
+        fromDatabase:
+          name: animeverse-db
+          property: user
+      - key: POSTGRES_PASSWORD
+        fromDatabase:
+          name: animeverse-db
+          property: password
+      - key: ANIMEVERSE_SYNC_ENABLED
+        value: "true"
+
+  - type: web
+    name: animeverse
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeployTrigger: commit
+    routes:
+      # IMPORTANT: replace the destination host with the real address Render gives animeverse-api
+      # (shown at the top of that service's page). It is usually https://animeverse-api.onrender.com
+      # but Render adds a suffix if the name is taken. Order matters: the API rule must come first.
+      - type: rewrite
+        source: /api/*
+        destination: https://animeverse-api.onrender.com/api/*
+      # Any other address is a page of the React app (client-side routing).
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      # Vite puts a content hash in these file names, so they never change: cache them for a year.
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable

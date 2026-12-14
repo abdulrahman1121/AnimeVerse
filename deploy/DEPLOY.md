@@ -1,4 +1,6 @@
-# Deploying AnimeVerse
+# Deploying AnimeVerse on AWS (for later)
+
+> **Not the current plan.** V1 goes live on Render first: see [`RENDER.md`](RENDER.md). This page is the tested Docker-on-one-AWS-server alternative.
 
 This puts the whole site on **one small AWS server** (an Amazon Lightsail instance) using Docker. You do the AWS steps (account, billing, server); everything else is already in the repo.
 
