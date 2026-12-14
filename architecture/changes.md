@@ -8,6 +8,13 @@ Dates are when the decision was recorded or the work was done. PR numbers are on
 
 ---
 
+## 2026-12-14: frontend scaffold (branch `chore/scaffold-frontend`)
+
+- **Changed:** `frontend/` now exists: Vite 8, React 19, TypeScript, React Router, React Query, Vitest and Testing Library, self-hosted Poppins. It has an API client with timeouts and typed errors, a retry rule, the design tokens, and a footer status line that reads `/api/meta`. The dev server proxies `/api` to the backend.
+- **Why:** one HTTP client means one set of rules for failures. The proxy keeps the browser on a single origin, so no CORS is needed (decision 2026-12-14). React Query gives caching, request cancelling and retries without hand-written state.
+- **Status:** built (checked in a real browser: the page showed "890 shows · updated 11 minutes ago" through the proxy). The pages are planned.
+- **Decisions:** [`../LOG.md`](../LOG.md), the 2026-12-14 entries on the frontend stack.
+
 ## 2026-12-14: browse API and error handling (branch `feat/browse-api`)
 
 - **Changed:** new read endpoints: `/api/anime/browse` (search, scope, genre, format, letter, sort, paging), `/api/anime/{id}`, `/api/anime/trending`, `/api/anime/random`, `/api/episodes/latest`, `/api/schedule`, `/api/genres`, `/api/meta`. Cards now carry the raw `status`. A shared `ApiExceptionHandler` turns every failure into a small problem JSON (400, 404, 503 when the database is down, generic 500). Successful responses are cacheable for 60 seconds; errors are `no-store`. A `Clock` bean replaces direct calls to `Instant.now()` in the new service so tests can fix "now".
