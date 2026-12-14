@@ -6,6 +6,9 @@ import { defineConfig } from 'vitest/config'
 // Same origin means no CORS rules to configure or get wrong.
 const backend = process.env.VITE_BACKEND_URL ?? 'http://localhost:8080'
 
+// Tests that format times run in a fixed zone so they give the same answer on every machine.
+process.env.TZ = 'UTC'
+
 export default defineConfig({
   plugins: [react()],
   server: { proxy: { '/api': backend } },

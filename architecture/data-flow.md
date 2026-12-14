@@ -19,7 +19,7 @@ flowchart TB
     end
 
     DB[("PostgreSQL 18<br/>built: Docker container<br/>planned: AWS RDS")]
-    FE["React frontend (Vite)<br/>built: layout, home page, API client<br/>planned: browse, detail, schedule, bookmarks pages"]
+    FE["React frontend (Vite)<br/>built: layout, home page, API client<br/>built: browse, detail, schedule, bookmarks pages"]
     USER(["Visitor"])
     GS["Google sign-in<br/>(planned, V2)"]
     EM["Email service, likely SES<br/>(planned, V2)"]
@@ -437,7 +437,7 @@ sequenceDiagram
 
 **Why it is shaped this way.** One client means one set of rules for timeouts, error messages and what is worth retrying: network trouble, timeouts and 5xx are retried twice because they can clear up by themselves (a database restart gives a 503 and then recovers), while a 4xx is never retried because asking again gets the same answer. Every failure becomes an `ApiError` the screen can show, and the screen always offers a way to try again. The browser talks to one origin only, so there is no CORS to configure.
 
-**Built vs planned.** The client, the query setup and the retry rule are built and tested, and the home page uses them (section 13). The other pages are planned.
+**Built vs planned.** The client, the query setup and the retry rule are built and tested, and every page uses them (sections 13 and 14).
 
 ---
 
@@ -470,3 +470,47 @@ flowchart LR
 **Why it is shaped this way.** One endpoint per block means one failing request (for example a 503 while the database restarts) breaks one block and leaves the rest of the page usable. The three groups follow the V1 order and use the sort the V1 spec asks for: newest premiere first, most recently ended first, soonest premiere first. Bookmarks stay in the browser because V1 has no accounts; the cost is that they don't follow the visitor to another device.
 
 **Browser caching.** The API marks reads as cacheable for 60 seconds, so reloading the page within a minute reuses the browser's copy. This is intended: the data only changes every 3 hours.
+
+---
+
+## 14. Browse, detail, schedule and bookmarks (built)
+
+```mermaid
+sequenceDiagram
+    actor V as Visitor
+    participant B as Browser (React)
+    participant LS as localStorage
+    participant API as Backend API
+    participant DB as PostgreSQL
+
+    Note over V,DB: Browse: the address bar is the state
+    V->>B: opens /browse?scope=AIRING&genre=Comedy&page=2
+    B->>B: read and validate the address (unknown values become defaults)
+    B->>API: GET /api/anime/browse?scope=AIRING&genre=Comedy&sort=NEWEST&page=1&size=24
+    API->>DB: 4 queries (count, page of ids, genres, max aired episode)
+    DB-->>API: rows
+    API-->>B: 200 page of cards (Cache-Control 60 s)
+    V->>B: changes a filter
+    B->>B: write the new address (page back to 1)
+
+    Note over V,DB: Bookmarks: ids in the browser, cards from the server
+    V->>B: opens /bookmarks
+    B->>LS: read saved ids
+    B->>API: GET /api/anime/by-ids?ids=36,251 (50 per request)
+    API->>DB: findAllById + genres + max aired episode
+    API-->>B: cards in the saved order (unknown ids skipped)
+    B->>B: ids with no card are offered for removal
+
+    Note over V,DB: Schedule: one week, in the visitor's time zone
+    V->>B: opens /schedule
+    B->>B: this week = local Monday 00:00 to next Monday 00:00, as UTC instants
+    B->>API: GET /api/schedule?from=...&to=...
+    API-->>B: episodes in [from, to)
+    B->>B: group by LOCAL calendar day
+```
+
+**What it shows.** Three flows. In each, the browser decides *what to ask for* and the server only answers; the server never learns who the visitor is.
+
+**Why it is shaped this way.** Browse keeps its whole state in the address, so there is no hidden state to lose on refresh and every result is linkable. Bookmarks are ids in `localStorage`; the extra endpoint turns them into cards in one request (more than 50 are split into several). The schedule sends UTC instants computed from the visitor's local week, and the server never needs to know their time zone. The detail page (`GET /api/anime/{id}`) is one request; an address that cannot be an id (`/anime/abc`) never reaches the server, and a 404 is shown as "not found" rather than a retry button, since retrying cannot help.
+
+**Failure behavior.** Every page shows its own error with a Try again button. Bookmarks are never deleted because a request failed. Only an id the server answered for as unknown is offered for removal, and only when the visitor presses the button.

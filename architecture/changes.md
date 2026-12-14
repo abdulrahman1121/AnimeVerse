@@ -8,6 +8,13 @@ Dates are when the decision was recorded or the work was done. PR numbers are on
 
 ---
 
+## 2026-12-14: browse, detail, schedule and bookmarks pages (branch `feat/ui-pages`)
+
+- **Changed:** the four remaining V1 screens are built. **Browse** (also search results and A–Z) keeps every filter in the address (`?q=&scope=&genre=&format=&letter=&sort=&page=`), so any result page can be bookmarked, shared and reached with the back button. **Detail** shows poster, score or NEW, facts, genres, synopsis, next episode and the episode timeline. **Schedule** shows one week at a time grouped by the visitor's local weekday. **Bookmarks** loads the visitor's saved shows. The backend gained `GET /api/anime/by-ids?ids=` (at most 50 ids, answers in the order asked, skips unknown ids).
+- **Why:** bookmarks live in the browser, so the server needs a way to turn a list of ids into cards in ONE request instead of one request per show. The week is built from local calendar fields, so "Monday" is Monday for the visitor and daylight-saving changes don't shift it.
+- **Status:** built, tested (97 frontend tests) and checked in a real browser against the real backend.
+- **Decisions:** [`../LOG.md`](../LOG.md), the 2026-12-14 entries on the pages.
+
 ## 2026-12-14: home page (branch `feat/ui-home`)
 
 - **Changed:** the first real screen. A shared layout (header with search, blue nav bar with "Surprise me!", footer with data freshness and AniList credit) and the home page: a hero carousel of the most popular airing shows, "Latest episodes", then the three V1 groups in order (Airing now, Finished this year, Upcoming), and a sidebar with a quick filter and a Top anime list. Cards show score or NEW, episode progress, season, genres and format, and can be bookmarked. Bookmarks are stored in the visitor's browser (`localStorage`), because V1 has no accounts. The backend gained a `RECENTLY_ENDED` sort so "Finished" can show the most recently ended first.

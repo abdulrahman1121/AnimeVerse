@@ -43,6 +43,7 @@ public class BrowseService {
 
 	static final int MAX_SCHEDULE_DAYS = 8;
 	static final int MAX_LIST = 50;
+	static final int MAX_BY_IDS = 50;
 	private static final Duration LATEST_WINDOW = Duration.ofDays(7);
 	private static final int SYNOPSIS_PREVIEW = 320;
 
@@ -77,6 +78,26 @@ public class BrowseService {
 				PageRequest.of(query.page(), query.size()));
 		return new PageResponse<>(toCards(page.getContent(), now), query.page(), query.size(),
 				page.getTotalElements(), page.getTotalPages());
+	}
+
+	/**
+	 * Cards for specific shows, in the order asked: how the Bookmarks page loads a visitor's saved
+	 * shows with ONE request. An unknown id is skipped (a bookmarked show can disappear from our data),
+	 * and a show whose status is hidden from the lists, such as one on hiatus, is still returned so a
+	 * bookmark never silently vanishes.
+	 */
+	public List<AnimeCard> byIds(List<Long> ids) {
+		if (ids == null || ids.isEmpty()) {
+			throw new InvalidRequestException("ids is required");
+		}
+		if (ids.size() > MAX_BY_IDS) {
+			throw new InvalidRequestException("At most " + MAX_BY_IDS + " ids at a time");
+		}
+		List<Long> distinct = ids.stream().distinct().toList();
+		Map<Long, Anime> found = animeRepository.findAllById(distinct).stream()
+				.collect(Collectors.toMap(Anime::getId, Function.identity()));
+		List<Anime> ordered = distinct.stream().map(found::get).filter(java.util.Objects::nonNull).toList();
+		return toCards(ordered, clock.instant());
 	}
 
 	/** Every genre name, A to Z, for the filter dropdown. */

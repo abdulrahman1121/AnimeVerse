@@ -1,0 +1,30 @@
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 20px;
+}
+.pager button {
+  min-width: 36px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface-3);
+  cursor: pointer;
+}
+.pager button:hover:not(:disabled):not(.is-current) {
+  background: var(--nav-bg);
+}
+.pager button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.pager button.is-current {
+  background: var(--section-purple);
+  font-weight: 600;
+}
+.pager-gap {
+  align-self: center;
+  color: var(--text-muted);
+}
