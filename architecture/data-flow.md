@@ -281,6 +281,11 @@ erDiagram
         text end_precision "DAY, MONTH or YEAR"
         smallint average_score "NULL means unrated, shown as NEW"
         timestamptz synced_at "NOT NULL"
+        text description "plain text synopsis, HTML stripped by the sync (V2 migration)"
+        text banner_image_url "wide hero image (V2 migration)"
+        smallint duration "minutes per episode (V2 migration)"
+        text studio "main animation studio (V2 migration)"
+        integer popularity "AniList tracking count, drives trending (V2 migration)"
     }
     GENRE {
         bigint id PK
