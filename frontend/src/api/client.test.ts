@@ -43,8 +43,19 @@ describe('apiGet', () => {
   it('falls back to the title, then to a generic message, when the error body is odd', async () => {
     stubFetch(async () => json({ title: 'Bad Request' }, 400))
     await expect(apiGet('/x')).rejects.toMatchObject({ message: 'Bad Request' })
-    stubFetch(async () => new Response('<html>Bad gateway</html>', { status: 502 }))
-    await expect(apiGet('/x')).rejects.toMatchObject({ kind: 'http', status: 502, message: expect.stringContaining('502') })
+    stubFetch(async () => new Response('<html>oops</html>', { status: 500 }))
+    await expect(apiGet('/x')).rejects.toMatchObject({ kind: 'http', status: 500, message: expect.stringContaining('500') })
+  })
+
+  it('gives a friendly message when a proxy in front of a stopped backend answers 502, 503 or 504', async () => {
+    for (const status of [502, 503, 504]) {
+      stubFetch(async () => new Response('<html>Bad gateway</html>', { status }))
+      await expect(apiGet('/x')).rejects.toMatchObject({
+        kind: 'http',
+        status,
+        message: 'The service is temporarily unavailable. Please try again in a moment.',
+      })
+    }
   })
 
   it('reports an unreachable server as a network error', async () => {

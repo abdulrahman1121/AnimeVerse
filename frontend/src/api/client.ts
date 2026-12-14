@@ -82,6 +82,10 @@ async function problemMessage(response: Response): Promise<string> {
   } catch {
     // not JSON (for example an HTML error page from a proxy): fall through
   }
+  // A proxy or CDN in front of a stopped backend answers 502/503/504 with its own (non-JSON) page.
+  if ([502, 503, 504].includes(response.status)) {
+    return 'The service is temporarily unavailable. Please try again in a moment.'
+  }
   return `The server answered with an error (${response.status}).`
 }
 
