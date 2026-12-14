@@ -514,3 +514,29 @@ sequenceDiagram
 **Why it is shaped this way.** Browse keeps its whole state in the address, so there is no hidden state to lose on refresh and every result is linkable. Bookmarks are ids in `localStorage`; the extra endpoint turns them into cards in one request (more than 50 are split into several). The schedule sends UTC instants computed from the visitor's local week, and the server never needs to know their time zone. The detail page (`GET /api/anime/{id}`) is one request; an address that cannot be an id (`/anime/abc`) never reaches the server, and a 404 is shown as "not found" rather than a retry button, since retrying cannot help.
 
 **Failure behavior.** Every page shows its own error with a Try again button. Bookmarks are never deleted because a request failed. Only an id the server answered for as unknown is offered for removal, and only when the visitor presses the button.
+
+---
+
+## 15. Production layout (built and tested locally; not deployed yet)
+
+```mermaid
+flowchart LR
+    V(["Visitor's browser"]) -->|"HTTP 80 / HTTPS 443<br/>the only published ports"| W
+    subgraph server["One server (planned: AWS Lightsail, Docker)"]
+        W["web: Caddy<br/>static React build<br/>built"]
+        BE["backend: Spring Boot<br/>non-root, health-checked<br/>built"]
+        PG[("postgres 18<br/>Docker volume<br/>built")]
+        W -->|"/api/* (private network)"| BE
+        BE -->|"JDBC (private network)"| PG
+    end
+    BE -->|"sync every 3 h (HTTPS)"| AL(["AniList GraphQL API"])
+    CI["GitHub Actions CI<br/>built, not yet run"] -.->|"tests + image builds on every PR"| server
+```
+
+**What it shows.** The browser only ever talks to Caddy. Caddy serves the static files itself and forwards anything under `/api/` to the backend, so there is one origin and no CORS. The backend and the database have no published ports, so they cannot be reached from the internet at all. Only the backend talks to AniList.
+
+**Proven locally (2026-12-14), by building the real images and running the stack:** the app shell and deep links such as `/anime/36` load; `/assets/*` is cached for a year and `index.html` is never cached; `/api/meta` returns real JSON through Caddy and the sync filled an empty database with 877 shows by itself; an unknown API path answers 404 and a bad id 400; the backend runs as a non-root user; only the web container publishes ports.
+
+**Failure behavior, tested.** With the backend stopped, `/api/*` answers 502 while the app shell still loads (the page shows "The service is temporarily unavailable" with Try again); after the backend started again the API answered within about 6 seconds and the data was still there. Docker restarts crashed containers (`restart: unless-stopped`).
+
+**Not yet true (planned):** a running public server, a domain with HTTPS (Caddy does this automatically once `SITE_ADDRESS` is a real domain), backups, and the CI workflow's first run on GitHub.

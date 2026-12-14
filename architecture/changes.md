@@ -8,6 +8,13 @@ Dates are when the decision was recorded or the work was done. PR numbers are on
 
 ---
 
+## 2026-12-14: production packaging and CI (branch `feat/deploy`)
+
+- **Changed:** the app can now be packaged and run as three containers: `web` (Caddy serving the built React app and forwarding `/api/*`), `backend` (Spring Boot, non-root) and `postgres`. `deploy/docker-compose.prod.yml` wires them on a private network where only `web` publishes ports. `.github/workflows/ci.yml` runs the backend tests (against a real Postgres), the frontend lint, tests and build, and both image builds on every pull request. `deploy/DEPLOY.md` is the runbook for putting it on one AWS Lightsail server.
+- **Why:** one server with Docker is the smallest thing that gets a public site up, and it can be tested completely on a laptop. V1 has no user data (everything is copied from AniList), so a managed database is not needed yet.
+- **Status:** the stack is **built and proven locally** (see the data-flow section 15). It is **not deployed to AWS yet** (that needs the account, billing alarm and server from the owner), and the CI workflow has **not yet run on GitHub**.
+- **Decisions:** [`../LOG.md`](../LOG.md), the 2026-12-14 deployment entries.
+
 ## 2026-12-14: browse, detail, schedule and bookmarks pages (branch `feat/ui-pages`)
 
 - **Changed:** the four remaining V1 screens are built. **Browse** (also search results and A–Z) keeps every filter in the address (`?q=&scope=&genre=&format=&letter=&sort=&page=`), so any result page can be bookmarked, shared and reached with the back button. **Detail** shows poster, score or NEW, facts, genres, synopsis, next episode and the episode timeline. **Schedule** shows one week at a time grouped by the visitor's local weekday. **Bookmarks** loads the visitor's saved shows. The backend gained `GET /api/anime/by-ids?ids=` (at most 50 ids, answers in the order asked, skips unknown ids).
