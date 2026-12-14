@@ -8,6 +8,13 @@ Dates are when the decision was recorded or the work was done. PR numbers are on
 
 ---
 
+## 2026-12-14: home page (branch `feat/ui-home`)
+
+- **Changed:** the first real screen. A shared layout (header with search, blue nav bar with "Surprise me!", footer with data freshness and AniList credit) and the home page: a hero carousel of the most popular airing shows, "Latest episodes", then the three V1 groups in order (Airing now, Finished this year, Upcoming), and a sidebar with a quick filter and a Top anime list. Cards show score or NEW, episode progress, season, genres and format, and can be bookmarked. Bookmarks are stored in the visitor's browser (`localStorage`), because V1 has no accounts. The backend gained a `RECENTLY_ENDED` sort so "Finished" can show the most recently ended first.
+- **Why:** each block fetches on its own, so a slow or failing request only affects that block, which then shows its own error and a Try again button. The layout and interactions follow Animension (dark theme, blue nav bar, hero, coloured section bars, poster grids, filter and top-list sidebar) with AnimeVerse's own name, colours and logo, and with no streaming or video links.
+- **Status:** built and checked in a real browser at desktop and phone widths against the real backend. Browse, detail, schedule and bookmarks pages are planned (the next branch); their links currently lead to placeholder pages.
+- **Decisions:** [`../LOG.md`](../LOG.md), the 2026-12-14 entries on the home page.
+
 ## 2026-12-14: frontend scaffold (branch `chore/scaffold-frontend`)
 
 - **Changed:** `frontend/` now exists: Vite 8, React 19, TypeScript, React Router, React Query, Vitest and Testing Library, self-hosted Poppins. It has an API client with timeouts and typed errors, a retry rule, the design tokens, and a footer status line that reads `/api/meta`. The dev server proxies `/api` to the backend.

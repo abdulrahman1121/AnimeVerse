@@ -6,5 +6,6 @@ public enum BrowseSort {
 	SCORE,       // best rated first, unrated last
 	NEWEST,      // latest premiere first
 	SOONEST,     // earliest premiere first (for Upcoming)
+	RECENTLY_ENDED, // latest end date first (for Finished)
 	TITLE        // A to Z by the title the card shows
 }

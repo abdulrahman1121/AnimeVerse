@@ -1,16 +1,20 @@
 import { Route, Routes } from 'react-router'
-import { SiteStatus } from './components/SiteStatus'
+import { Layout } from './components/Layout'
+import ComingSoon from './pages/ComingSoon'
+import Home from './pages/Home'
+import NotFound from './pages/NotFound'
 
-// Placeholder shell: the real layout and pages arrive in the next branches.
 export default function App() {
   return (
-    <main style={{ maxWidth: 'var(--maxw)', margin: '0 auto', padding: '2rem 1rem' }}>
-      <h1>AnimeVerse</h1>
-      <Routes>
-        <Route path="/" element={<p>This year in anime.</p>} />
-        <Route path="*" element={<p>Page not found.</p>} />
-      </Routes>
-      <SiteStatus />
-    </main>
+    <Routes>
+      <Route element={<Layout />}>
+        <Route path="/" element={<Home />} />
+        <Route path="/browse" element={<ComingSoon title="Browse" />} />
+        <Route path="/anime/:id" element={<ComingSoon title="Anime" />} />
+        <Route path="/schedule" element={<ComingSoon title="Schedule" />} />
+        <Route path="/bookmarks" element={<ComingSoon title="Bookmarks" />} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
   )
 }

@@ -157,6 +157,17 @@ class BrowseServiceTest {
 				titles(service.browse(q("zzq", BrowseScope.UPCOMING, BrowseSort.SOONEST))));
 	}
 
+	@Test
+	void recentlyEndedSortPutsTheLatestFinishedFirst() {
+		Anime later = show(14, "Zzq Ended Later", null, AnimeStatus.FINISHED, AnimeFormat.TV, 1, null);
+		later.setEnd(LocalDate.of(2031, 2, 1), DatePrecision.DAY);
+		Anime mid = show(15, "Zzq Ended Mid", null, AnimeStatus.FINISHED, AnimeFormat.TV, 1, null);
+		mid.setEnd(LocalDate.of(2031, 1, 1), DatePrecision.DAY);
+		flush();
+		assertEquals(List.of("Zzq Ended Later", "Zzq Ended Mid", "Zzq Gamma"),
+				titles(service.browse(q("zzq", BrowseScope.FINISHED, BrowseSort.RECENTLY_ENDED))));
+	}
+
 	// --- filters -------------------------------------------------------------------------
 
 	@Test

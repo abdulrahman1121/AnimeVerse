@@ -1,0 +1,134 @@
+.widget {
+  margin-bottom: 20px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 0 14px 14px;
+}
+.widget-title {
+  margin: 0 -14px 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 15px;
+  font-weight: 600;
+}
+.filter-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.filter-grid select {
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface-3);
+  font-size: 12.5px;
+}
+.filter-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 10px;
+}
+.tabs {
+  display: flex;
+  margin-bottom: 10px;
+  padding: 3px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.tabs button {
+  flex: 1;
+  padding: 5px 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.tabs button.is-active {
+  background: var(--nav-bg);
+  color: #fff;
+}
+.top-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.top-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+.top-list li:last-child {
+  border-bottom: 0;
+}
+.top-rank {
+  flex: 0 0 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+.top-list li:nth-child(-n + 3) .top-rank {
+  background: var(--section-purple);
+  border-color: var(--section-purple);
+  color: #fff;
+}
+.top-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+.top-thumb {
+  flex: 0 0 40px;
+  height: 56px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.top-thumb .poster-missing {
+  font-size: 1.2rem;
+}
+.top-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.top-title {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.top-item:hover .top-title {
+  color: var(--accent);
+}
+.top-genres {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.top-score {
+  font-size: 12px;
+  font-weight: 600;
+  color: #fbbf24;
+}
+.top-skeleton {
+  height: 260px;
+}

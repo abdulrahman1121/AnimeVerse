@@ -1,0 +1,28 @@
+.state-box {
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--text-muted);
+}
+.state-box p {
+  margin: 0 0 12px;
+}
+.state-empty {
+  margin: 0;
+}
+.btn {
+  display: inline-block;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--nav-bg);
+  color: #fff;
+  font-weight: 500;
+  cursor: pointer;
+}
+.btn:hover:not(:disabled) {
+  background: var(--nav-hover);
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

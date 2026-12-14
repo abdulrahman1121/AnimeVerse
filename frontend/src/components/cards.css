@@ -1,0 +1,181 @@
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 16px 12px;
+}
+
+.anime-card {
+  position: relative;
+  min-width: 0;
+}
+.anime-card-link {
+  display: block;
+}
+.poster-wrap {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--surface-3);
+}
+.poster {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.25s ease;
+}
+.anime-card-link:hover .poster,
+.anime-card-link:focus-visible .poster {
+  transform: scale(1.05);
+}
+.poster-missing {
+  display: grid;
+  place-items: center;
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: linear-gradient(160deg, var(--surface-3), var(--surface-2));
+}
+.chip {
+  position: absolute;
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
+}
+.chip-score {
+  top: 6px;
+  left: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: rgb(0 0 0 / 0.72);
+  color: #fbbf24;
+}
+.chip-new {
+  top: 6px;
+  left: 6px;
+  background: var(--chip-green);
+}
+.chip-episodes {
+  left: 6px;
+  bottom: 6px;
+  background: rgb(0 0 0 / 0.75);
+  max-width: 62%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.chip-format {
+  right: 6px;
+  bottom: 6px;
+  background: var(--chip-orange);
+  color: #1a1100;
+}
+.anime-card-title {
+  margin: 8px 0 2px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.7em;
+}
+.anime-card-link:hover .anime-card-title {
+  color: var(--accent);
+}
+.anime-card-meta,
+.anime-card-genres {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.status-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--chip-grey);
+}
+.status-releasing { background: var(--chip-green); }
+.status-not_yet_released { background: var(--chip-orange); }
+.status-finished { background: var(--chip-grey); }
+.status-hiatus { background: var(--chip-red); }
+.status-cancelled { background: var(--chip-red); }
+
+/* Bookmark button: floats over the poster's top-right corner. */
+.bookmark-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.72);
+  color: #fff;
+  cursor: pointer;
+}
+.bookmark-btn:hover {
+  background: rgb(0 0 0 / 0.9);
+}
+.bookmark-btn.is-saved {
+  color: var(--chip-orange);
+}
+.anime-card-bookmark {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.anime-card:hover .anime-card-bookmark,
+.anime-card:focus-within .anime-card-bookmark,
+.anime-card-bookmark.is-saved {
+  opacity: 1;
+}
+/* Touch screens have no hover, so the button is always there (a little faded). */
+@media (hover: none) {
+  .anime-card-bookmark {
+    opacity: 0.85;
+  }
+}
+
+/* Loading placeholders */
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite linear;
+  border-radius: var(--radius);
+}
+.skeleton-card .skeleton-poster {
+  aspect-ratio: 2 / 3;
+}
+.skeleton-card .skeleton-line {
+  height: 12px;
+  margin-top: 8px;
+}
+.skeleton-card .skeleton-line.short {
+  width: 60%;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+  .poster {
+    transition: none;
+  }
+}
