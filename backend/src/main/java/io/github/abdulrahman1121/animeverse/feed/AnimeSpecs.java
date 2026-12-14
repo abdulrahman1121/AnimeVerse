@@ -97,6 +97,7 @@ final class AnimeSpecs {
 			case SCORE -> cb.desc(root.get("averageScore"), Nulls.LAST);
 			case NEWEST -> cb.desc(root.get("startDate"), Nulls.LAST);
 			case SOONEST -> cb.asc(root.get("startDate"), Nulls.LAST);
+			case RECENTLY_ENDED -> cb.desc(root.get("endDate"), Nulls.LAST);
 			case TITLE -> cb.asc(displayTitle(root, cb));
 		};
 		return List.of(primary, cb.asc(root.get("id")));
