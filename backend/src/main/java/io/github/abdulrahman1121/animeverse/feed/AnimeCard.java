@@ -12,6 +12,7 @@ import io.github.abdulrahman1121.animeverse.anime.Genre;
  * AniList id and the sync time never leave the backend. Null means "nothing to show".
  *
  * @param averageScore null for an unrated show: the React card shows its NEW badge
+ * @param status the raw status (RELEASING, FINISHED, NOT_YET_RELEASED...): the card uses it for its badge colour
  */
 public record AnimeCard(
 		Long id,
@@ -24,10 +25,11 @@ public record AnimeCard(
 		String episodes,
 		Integer averageScore,
 		String startDate,
-		String endDate) {
+		String endDate,
+		String status) {
 
 	/** @param airedEpisode the highest episode that has aired, or null if none has */
-	static AnimeCard from(Anime anime, Short airedEpisode) {
+	public static AnimeCard from(Anime anime, Short airedEpisode) {
 		return new AnimeCard(
 				anime.getId(),
 				anime.getTitleRomaji(),
@@ -39,6 +41,7 @@ public record AnimeCard(
 				CardLabels.episodes(airedEpisode, anime.getEpisodes()),
 				anime.getAverageScore() == null ? null : anime.getAverageScore().intValue(),
 				CardLabels.date(anime.getStartDate(), anime.getStartPrecision()),
-				CardLabels.date(anime.getEndDate(), anime.getEndPrecision()));
+				CardLabels.date(anime.getEndDate(), anime.getEndPrecision()),
+				anime.getStatus().name());
 	}
 }

@@ -5,6 +5,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 import io.github.abdulrahman1121.animeverse.anime.AnimeFormat;
+import io.github.abdulrahman1121.animeverse.anime.AnimeStatus;
 import io.github.abdulrahman1121.animeverse.anime.DatePrecision;
 import io.github.abdulrahman1121.animeverse.anime.Season;
 
@@ -13,12 +14,31 @@ import io.github.abdulrahman1121.animeverse.anime.Season;
  * Pure functions: no Spring, no database. Each one returns null when there is nothing to show,
  * which the JSON carries as null.
  */
-final class CardLabels {
+public final class CardLabels {
 
 	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US);
 	private static final DateTimeFormatter MONTH = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.US);
 
 	private CardLabels() {
+	}
+
+	/** "Airing", "Finished", "Upcoming"... for a detail page. */
+	static String status(AnimeStatus status) {
+		if (status == null) {
+			return null;
+		}
+		return switch (status) {
+			case RELEASING -> "Airing";
+			case FINISHED -> "Finished";
+			case NOT_YET_RELEASED -> "Upcoming";
+			case HIATUS -> "On hiatus";
+			case CANCELLED -> "Cancelled";
+		};
+	}
+
+	/** "24 min per ep", or null when AniList doesn't know. */
+	static String duration(Short minutes) {
+		return minutes == null ? null : minutes + " min per ep";
 	}
 
 	/** TV_SHORT becomes "TV Short". */

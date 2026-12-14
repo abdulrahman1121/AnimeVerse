@@ -20,11 +20,11 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 class FeedControllerTest {
 
 	private static final AnimeCard AIRING = new AnimeCard(412L, "Gelpiyo", "Gel Piyo", "https://img/cover.jpg", "TV",
-			"Fall 2026", List.of("Comedy", "Slice of Life"), "Ep 4 / 12", null, "Oct 4, 2026", null);
+			"Fall 2026", List.of("Comedy", "Slice of Life"), "Ep 4 / 12", null, "Oct 4, 2026", null, "RELEASING");
 	private static final AnimeCard FINISHED = new AnimeCard(7L, "Done Show", null, null, "Movie",
-			null, List.of(), "Ep 1 / 1", 81, "Mar 1, 2026", "May 10, 2026");
+			null, List.of(), "Ep 1 / 1", 81, "Mar 1, 2026", "May 10, 2026", "FINISHED");
 	private static final AnimeCard UPCOMING = new AnimeCard(9L, "Next Show", null, null, "ONA",
-			"Winter 2027", List.of("Action"), null, null, "January 2027", null);
+			"Winter 2027", List.of("Action"), null, null, "January 2027", null, "NOT_YET_RELEASED");
 
 	/** Extends the real service but answers from memory. The repositories are never touched, so null is fine. */
 	static class FakeFeedService extends FeedService {
