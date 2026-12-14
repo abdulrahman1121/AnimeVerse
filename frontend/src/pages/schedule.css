@@ -1,0 +1,46 @@
+.week-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.week-nav strong {
+  flex: 1;
+  min-width: 200px;
+  text-align: center;
+}
+.btn-quiet {
+  background: var(--surface-3);
+}
+.schedule-note {
+  margin: 0 0 18px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.schedule-note a {
+  color: var(--accent);
+}
+.schedule-day {
+  margin-bottom: 22px;
+}
+.schedule-day h2 {
+  margin: 0 0 10px;
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 15px;
+  font-weight: 600;
+}
+.schedule-day h2.is-today {
+  background: var(--section-purple);
+}
+.today-tag {
+  margin-left: 10px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.35);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
