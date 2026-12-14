@@ -74,4 +74,4 @@ export interface SiteMeta {
 }
 
 export type BrowseScope = 'ALL' | 'AIRING' | 'FINISHED' | 'UPCOMING'
-export type BrowseSort = 'POPULARITY' | 'SCORE' | 'NEWEST' | 'SOONEST' | 'TITLE'
+export type BrowseSort = 'POPULARITY' | 'SCORE' | 'NEWEST' | 'SOONEST' | 'RECENTLY_ENDED' | 'TITLE'
