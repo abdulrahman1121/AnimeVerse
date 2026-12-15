@@ -6,10 +6,10 @@
 
 ---
 
-## 🗺️ Planned (not implemented yet)
+## 🗺️ Planned
 Ideas, features, and work we've agreed to do but haven't started.
 
-- [ ] **V1: This Year in Anime.** Show every anime from the 2026 calendar year (Jan 1, 2026 to ongoing). Sort: airing now → finished this year (most recently ended first). Upcoming shows go in their own section under an "Upcoming" header. Every card is clearly labeled with genres, season, episodes, and a rating. No personal filtering in V1.
+- [X] **V1: This Year in Anime.** Show every anime from the 2026 calendar year (Jan 1, 2026 to ongoing). Sort: airing now → finished this year (most recently ended first). Upcoming shows go in their own section under an "Upcoming" header. Every card is clearly labeled with genres, season, episodes, and a rating. No personal filtering in V1.
 - [ ] **V2: Keep Up.** Sign in with Google, pick the anime I want to follow, and get an email whenever a new episode airs. Also email followers if a show goes on hiatus or gets cancelled.
 - [ ] Later / stretch: phone sign-up and SMS notifications (postponed)
 - [ ] Decide how AWS fits in (hosting, storage, DB, CI/CD)
