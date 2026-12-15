@@ -59,7 +59,7 @@ services:
       # but Render adds a suffix if the name is taken. Order matters: the API rule must come first.
       - type: rewrite
         source: /api/*
-        destination: https://animeverse-api.onrender.com/api/*
+        destination: https://animeverse-api-1uk6.onrender.com/api/*
       # Any other address is a page of the React app (client-side routing).
       - type: rewrite
         source: /*
